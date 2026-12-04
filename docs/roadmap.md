@@ -10,8 +10,9 @@ below.
 2. **Sealed classes through `anyOf`.** Each subclass becomes an option, with a discriminator property so the answer
    can be decoded. Later, `@SchemaSubtypes` for interfaces and abstract classes, whose subclasses the compiler doesn't
    know.
-3. **Java types.** Boxed primitives, `java.util` collections and maps, `java.time` types (as strings with a `format`),
-   `UUID`, `BigDecimal` and `BigInteger`.
+3. **Library types.** `Instant`, `LocalDate`, `LocalTime` and `LocalDateTime`, and their `java.time` counterparts, as
+   strings with a `format`; `Duration` and `Uuid` as strings. The remaining `java.util` collections and maps,
+   `UUID`, `BigDecimal` and `BigInteger`. See [proposal 0005](proposals/0005-platform-types.md).
 4. **More dialects.** Anthropic, Mistral, xAI, DeepSeek and plain JSON Schema. All use JSON Schema for structured
    output, but each accepts a different subset.
 5. **More constraints.** String patterns, more string formats, `multipleOf` and exclusive bounds, in the dialects that

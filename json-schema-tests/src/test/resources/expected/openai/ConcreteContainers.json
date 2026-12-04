@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "properties": {
+    "arrayList": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "hashSet": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "linkedHashSet": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "arrayDeque": {
+      "type": "array",
+      "items": {
+        "type": "boolean"
+      }
+    },
+    "linkedList": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "treeSet": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "javaArrayDeque": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "arrayList",
+    "hashSet",
+    "linkedHashSet",
+    "arrayDeque",
+    "linkedList",
+    "treeSet",
+    "javaArrayDeque"
+  ]
+}
