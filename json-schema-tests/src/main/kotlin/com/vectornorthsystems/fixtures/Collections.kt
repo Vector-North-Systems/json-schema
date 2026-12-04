@@ -17,3 +17,18 @@ data class Containers(
     val iterable: Iterable<Double> = emptyList(),
     val mutableIterable: MutableIterable<Double> = mutableListOf(),
 )
+
+/**
+ * Concrete collections produce an array too. ArrayList, HashSet and LinkedHashSet are type aliases of java.util classes
+ * on the JVM, while kotlin.collections.ArrayDeque is a class of its own.
+ */
+@SchemaRoot
+data class ConcreteContainers(
+    val arrayList: ArrayList<String> = arrayListOf(),
+    val hashSet: HashSet<Int> = hashSetOf(),
+    val linkedHashSet: LinkedHashSet<Int> = linkedSetOf(),
+    val arrayDeque: ArrayDeque<Boolean> = ArrayDeque(),
+    val linkedList: java.util.LinkedList<String> = java.util.LinkedList(),
+    val treeSet: java.util.TreeSet<String> = java.util.TreeSet(),
+    val javaArrayDeque: java.util.ArrayDeque<Double> = java.util.ArrayDeque(),
+)

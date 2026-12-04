@@ -370,13 +370,19 @@ class KsExtensionsTest {
         // Given declarations of the known map types...
         // When checking them...
         // We expect them to be maps:
-        assertTrue(ksDeclaration("kotlin.collections.Map").isMap())
-        assertTrue(ksDeclaration("kotlin.collections.MutableMap").isMap())
+        listOf(
+            "kotlin.collections.Map",
+            "kotlin.collections.MutableMap",
+            "java.util.HashMap",
+            "java.util.LinkedHashMap",
+            "java.util.TreeMap",
+            "java.util.concurrent.ConcurrentHashMap",
+        ).forEach { assertTrue(ksDeclaration(it).isMap(), "$it should be a map") }
 
-        // Given a list, a Java map and a declaration without a name...
+        // Given a list, a map that isn't known and a declaration without a name...
         // We expect them not to be maps:
         assertFalse(ksDeclaration("kotlin.collections.List").isMap())
-        assertFalse(ksDeclaration("java.util.HashMap").isMap())
+        assertFalse(ksDeclaration("java.util.WeakHashMap").isMap())
         assertFalse(ksDeclaration(null).isMap())
     }
 
@@ -395,6 +401,13 @@ class KsExtensionsTest {
             "kotlin.collections.MutableSet",
             "kotlin.collections.MutableCollection",
             "kotlin.collections.MutableIterable",
+            "java.util.ArrayList",
+            "java.util.LinkedList",
+            "java.util.HashSet",
+            "java.util.LinkedHashSet",
+            "java.util.TreeSet",
+            "java.util.ArrayDeque",
+            "kotlin.collections.ArrayDeque",
         ).forEach { assertTrue(ksDeclaration(it).isArray(), "$it should be an array") }
 
         // Given a map, a primitive array and a declaration without a name...

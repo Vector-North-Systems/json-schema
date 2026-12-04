@@ -2,6 +2,8 @@ package com.vectornorthsystems.fixtures
 
 import com.vectornorthsystems.jsonschema.SchemaMaximum
 import com.vectornorthsystems.jsonschema.SchemaRoot
+import java.util.concurrent.TimeUnit
+import kotlin.time.DurationUnit
 
 /**
  * Kotlin types beyond the common primitives.
@@ -50,6 +52,30 @@ data class Resident(
     val handle: Handle,
     val home: Home,
     val previous: Home? = null,
+)
+
+/**
+ * Library classes whose fields match how they're serialized, so they're described like any other class.
+ */
+@SchemaRoot
+data class LibraryClasses(
+    val pair: Pair<String, Int>,
+    val triple: Triple<String, Int, Boolean>,
+    val unit: Unit,
+)
+
+/**
+ * Library enums are described by their entries, like any other enum. kotlinx.datetime's DayOfWeek and Month are type
+ * aliases of the java.time ones on the JVM.
+ */
+@SchemaRoot
+data class LibraryEnums(
+    val dayOfWeek: java.time.DayOfWeek,
+    val month: java.time.Month,
+    val kotlinxDayOfWeek: kotlinx.datetime.DayOfWeek,
+    val kotlinxMonth: kotlinx.datetime.Month,
+    val timeUnit: TimeUnit,
+    val durationUnit: DurationUnit,
 )
 
 /**

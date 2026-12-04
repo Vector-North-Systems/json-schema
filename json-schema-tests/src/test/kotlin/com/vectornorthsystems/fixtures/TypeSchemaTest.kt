@@ -57,4 +57,30 @@ class TypeSchemaTest {
         // Gemini only, since OpenAI doesn't support maps.
         assertSchemas(name = "Additional", schemaOf = AdditionalSchema::getOrNull)
     }
+
+    @Test
+    fun `concrete collections are arrays`() {
+        // ArrayList, HashSet, ArrayDeque, LinkedList and the others are arrays of their element type, through type
+        // aliases too.
+        assertSchemas(name = "ConcreteContainers", schemaOf = ConcreteContainersSchema::getOrNull)
+    }
+
+    @Test
+    fun `concrete maps express the possibility of additional properties`() {
+        // HashMap, LinkedHashMap, TreeMap and ConcurrentHashMap are objects whose `additionalProperties` is the value
+        // type. Gemini only, since OpenAI doesn't support maps.
+        assertSchemas(name = "ConcreteMaps", schemaOf = ConcreteMapsSchema::getOrNull)
+    }
+
+    @Test
+    fun `library classes whose fields match their serialized form are objects`() {
+        // Pair, Triple and Unit are described by their fields, like any other class.
+        assertSchemas(name = "LibraryClasses", schemaOf = LibraryClassesSchema::getOrNull)
+    }
+
+    @Test
+    fun `library enums are described by their entries`() {
+        // java.time, java.util.concurrent, kotlin.time and kotlinx.datetime enums are strings with their entries.
+        assertSchemas(name = "LibraryEnums", schemaOf = LibraryEnumsSchema::getOrNull)
+    }
 }

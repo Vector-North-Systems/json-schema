@@ -7,6 +7,26 @@ or the API (annotations).
 
 ## [Unreleased]
 
+### Added
+- Concrete collections and maps produce an array or an object, like their interfaces: `ArrayList`, `HashSet`,
+  `LinkedHashSet`, `ArrayDeque`, `LinkedList`, `TreeSet`, `HashMap`, `LinkedHashMap`, `TreeMap` and
+  `ConcurrentHashMap`.
+
+### Changed
+- Classes from the `kotlin`, `kotlinx`, `java` and `javax` packages produce a build error that points at the property,
+  except the [library types](docs/reference/types.md#library-types) that are supported: `Pair`, `Triple`, `Unit`,
+  enums, and the collections above. Before, they were described by their fields, which rarely matches the intended
+  serial form: `BigDecimal` became an object of `intVal`, `scale` and `precision`, and `Instant` an object of
+  `epochSeconds` and `nanosecondsOfSecond`. This breaks the build of modules that use types like `Instant`,
+  `LocalDate`, `Uuid` or `BigDecimal` in a `@SchemaRoot` class. Leave the property out with `@SchemaExclude`, or use a
+  `String` until they're supported, as planned in the [roadmap](docs/roadmap.md).
+- `kotlin.time.Duration` is a build error too. Being a value class, it was described as the `integer` it wraps, which
+  can't be decoded as a duration without its unit.
+
+### Fixed
+- A generic type alias passes its type arguments to the type it stands for. Before, a property of `ArrayList<String>`,
+  or of an alias like `typealias Labels<V> = Map<String, V>`, failed on the alias's type parameters.
+
 ## [0.4.0] - 2026-11-16
 
 ### Added

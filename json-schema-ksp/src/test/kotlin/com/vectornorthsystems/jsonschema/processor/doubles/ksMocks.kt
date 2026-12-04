@@ -43,9 +43,14 @@ fun ksClassDeclaration(
 /**
  * Builds and returns a mock [KSTypeAlias] that stands for [target].
  */
-fun ksTypeAlias(qualifiedName: String, target: KSType): KSTypeAlias = mockk {
+fun ksTypeAlias(
+    qualifiedName: String,
+    target: KSType,
+    typeParameters: List<KSTypeParameter> = emptyList(),
+): KSTypeAlias = mockk {
     every { this@mockk.qualifiedName } returns ksName(qualifiedName)
     every { type.resolve() } returns target
+    every { this@mockk.typeParameters } returns typeParameters
 }
 
 /**

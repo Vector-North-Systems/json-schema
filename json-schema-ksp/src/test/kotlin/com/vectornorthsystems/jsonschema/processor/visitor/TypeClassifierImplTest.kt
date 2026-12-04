@@ -1,6 +1,7 @@
 package com.vectornorthsystems.jsonschema.processor.visitor
 
 import com.google.devtools.ksp.symbol.ClassKind
+import com.google.devtools.ksp.symbol.KSTypeArgument
 import com.google.devtools.ksp.symbol.Modifier
 import com.vectornorthsystems.jsonschema.processor.PrimitiveType
 import com.vectornorthsystems.jsonschema.processor.doubles.ksClassDeclaration
@@ -10,6 +11,7 @@ import com.vectornorthsystems.jsonschema.processor.doubles.ksType
 import com.vectornorthsystems.jsonschema.processor.doubles.ksTypeAlias
 import com.vectornorthsystems.jsonschema.processor.doubles.ksTypeParameter
 import io.mockk.every
+import io.mockk.slot
 import io.mockk.verify
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -149,6 +151,33 @@ class TypeClassifierImplTest {
         assertEquals(TypeShape.Unsupported("cannot find the underlying value of $type"), shape)
     }
 
+    @Test
+    fun `library classes are unsupported, value classes included`() {
+        // Given a library class and a library value class, such as BigDecimal and Duration:
+        val types = listOf(
+            ksType(ksClassDeclaration(qualifiedName = "java.math.BigDecimal")),
+            ksType(
+                ksClassDeclaration(
+                    qualifiedName = "kotlin.time.Duration",
+                    modifiers = setOf(Modifier.VALUE),
+                    properties = listOf(ksProperty(type = ksType("kotlin.Long")))
+                )
+            ),
+        )
+
+        // When classifying both...
+        val shapes = types.map { classifier.classify(it) }
+
+        // We expect each to be unsupported, rather than described by its fields or the value it wraps:
+        assertEquals(
+            listOf(
+                TypeShape.Unsupported("library types like java.math.BigDecimal aren't supported yet"),
+                TypeShape.Unsupported("library types like kotlin.time.Duration aren't supported yet"),
+            ),
+            shapes
+        )
+    }
+
     // endregion
 
     // region Aliases and primitives
@@ -164,6 +193,27 @@ class TypeClassifierImplTest {
 
         // We expect the alias to hold its target, to be classified in turn:
         assertEquals(TypeShape.Alias(target), shape)
+    }
+
+    @Test
+    fun `a generic type alias passes its type arguments to the type it stands for`() {
+        // Given ArrayList<String>, where ArrayList<E> is an alias of java.util.ArrayList<E>:
+        val parameter = ksTypeParameter("E")
+        val target = ksType("java.util.ArrayList", ksType(parameter))
+        val substituted = ksType("java.util.ArrayList", ksType("kotlin.String"))
+        val type = ksType(ksTypeAlias("kotlin.collections.ArrayList", target, listOf(parameter)), ksType("kotlin.String"))
+        val replaced = slot<List<KSTypeArgument>>()
+        every { target.replace(capture(replaced)) } returns substituted
+
+        // When classifying...
+        val shape = classifier.classify(type)
+
+        // We expect the alias to hold its target with String in place of E:
+        assertEquals(TypeShape.Alias(substituted), shape)
+        assertEquals(
+            listOf("kotlin.String"),
+            replaced.captured.map { it.type?.resolve()?.declaration?.qualifiedName?.asString() }
+        )
     }
 
     @Test
@@ -402,6 +452,37 @@ class TypeClassifierImplTest {
             // We expect an object described by the declaration:
             assertEquals(TypeShape.Object(declaration), shape)
         }
+    }
+
+    @Test
+    fun `library classes described by their fields are objects`() {
+        listOf(
+            ksClassDeclaration(qualifiedName = "kotlin.Pair", modifiers = setOf(Modifier.DATA)),
+            ksClassDeclaration(qualifiedName = "kotlin.Triple", modifiers = setOf(Modifier.DATA)),
+        ).forEach { declaration ->
+            // Given Pair and Triple, whose fields match how they're serialized:
+            val type = ksType(declaration)
+
+            // When classifying...
+            val shape = classifier.classify(type)
+
+            // We expect an object described by the declaration:
+            assertEquals(TypeShape.Object(declaration), shape)
+        }
+    }
+
+    @Test
+    fun `a class without a qualified name is described by its declaration`() {
+        // Given a local or anonymous class, which has no qualified name:
+        val declaration = ksClassDeclaration()
+        every { declaration.qualifiedName } returns null
+        val type = ksType(declaration)
+
+        // When classifying...
+        val shape = classifier.classify(type)
+
+        // We expect an object described by the declaration:
+        assertEquals(TypeShape.Object(declaration), shape)
     }
 
     // endregion

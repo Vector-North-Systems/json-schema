@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "properties": {
+    "pair": {
+      "type": "object",
+      "properties": {
+        "first": {
+          "type": "string"
+        },
+        "second": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "first",
+        "second"
+      ]
+    },
+    "triple": {
+      "type": "object",
+      "properties": {
+        "first": {
+          "type": "string"
+        },
+        "second": {
+          "type": "integer"
+        },
+        "third": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "first",
+        "second",
+        "third"
+      ]
+    },
+    "unit": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  "required": [
+    "pair",
+    "triple",
+    "unit"
+  ]
+}
