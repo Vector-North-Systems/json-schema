@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "properties": {
+    "pair": {
+      "type": "object",
+      "properties": {
+        "first": {
+          "type": "string"
+        },
+        "second": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "first",
+        "second"
+      ]
+    },
+    "triple": {
+      "type": "object",
+      "properties": {
+        "first": {
+          "type": "string"
+        },
+        "second": {
+          "type": "integer"
+        },
+        "third": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "first",
+        "second",
+        "third"
+      ]
+    },
+    "unit": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "pair",
+    "triple",
+    "unit"
+  ]
+}

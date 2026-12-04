@@ -62,7 +62,15 @@ internal val knownArrayTypes = listOf(
     "kotlin.collections.MutableList",
     "kotlin.collections.MutableSet",
     "kotlin.collections.MutableCollection",
-    "kotlin.collections.MutableIterable"
+    "kotlin.collections.MutableIterable",
+    // Concrete collections. kotlin.collections.ArrayList, HashSet and LinkedHashSet are type aliases of these on the JVM.
+    "java.util.ArrayList",
+    "java.util.LinkedList",
+    "java.util.HashSet",
+    "java.util.LinkedHashSet",
+    "java.util.TreeSet",
+    "java.util.ArrayDeque",
+    "kotlin.collections.ArrayDeque",
 )
 
 /**
@@ -84,5 +92,10 @@ internal val knownStringTypes = listOf(
  */
 internal val knownMapTypes = listOf(
     getQualifiedName<Map<*, *>>(),
-    "kotlin.collections.MutableMap"
+    "kotlin.collections.MutableMap",
+    // Concrete maps. kotlin.collections.HashMap and LinkedHashMap are type aliases of these on the JVM.
+    "java.util.HashMap",
+    "java.util.LinkedHashMap",
+    "java.util.TreeMap",
+    "java.util.concurrent.ConcurrentHashMap",
 )
