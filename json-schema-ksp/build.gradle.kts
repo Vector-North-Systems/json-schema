@@ -14,7 +14,8 @@ dependencies {
     implementation("com.google.devtools.ksp:symbol-processing-api:2.3.10")
 
     testImplementation(kotlin("test"))
-    testImplementation("io.mockk:mockk-jvm:1.14.11")
+    testImplementation("io.mockk:mockk-jvm:1.14.13")
+    testImplementation("io.kotest:kotest-assertions-core-jvm:6.1.11")
 }
 
 kotlin {

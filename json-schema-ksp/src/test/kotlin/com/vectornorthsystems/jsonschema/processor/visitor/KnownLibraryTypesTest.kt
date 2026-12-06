@@ -1,6 +1,6 @@
 package com.vectornorthsystems.jsonschema.processor.visitor
 
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 

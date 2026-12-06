@@ -3,7 +3,7 @@ package com.vectornorthsystems.jsonschema.processor.writer
 import com.vectornorthsystems.jsonschema.processor.PrimitiveType
 import com.vectornorthsystems.jsonschema.processor.node.*
 import io.mockk.mockk
-import org.junit.jupiter.api.Test
+import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**

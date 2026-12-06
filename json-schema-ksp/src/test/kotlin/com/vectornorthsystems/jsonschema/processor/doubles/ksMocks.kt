@@ -12,6 +12,8 @@ fun ksName(value: String): KSName = mockk { every { asString() } returns value }
 
 /**
  * Builds and returns a mock [KSDeclaration].
+ *
+ * @param qualifiedName Fully qualified name of this declaration, might not exist for some declarations like local declarations.
  */
 fun ksDeclaration(qualifiedName: String?): KSDeclaration = mockk {
     every { this@mockk.qualifiedName } returns qualifiedName?.let { ksName(it) }
@@ -77,12 +79,20 @@ fun ksAnnotation(qualifiedName: String, arguments: Map<String, Any?> = emptyMap(
 
 /**
  * Builds and returns a mock [KSType].
+ *
+ * @param qualifiedName Fully qualified name of this declaration, might not exist for some declarations like local declarations.
+ * @param arguments Type arguments to the type, if any.
+ * @param nullable Whether the type is nullable.
  */
 fun ksType(qualifiedName: String, vararg arguments: KSType?, nullable: Boolean = false): KSType =
     ksType(ksDeclaration(qualifiedName), *arguments, nullable = nullable)
 
 /**
  * Builds and returns a mock [KSType] of the given [declaration].
+ *
+ * @param declaration The declaration that generates this type.
+ * @param arguments Type arguments to the type, if any.
+ * @param nullable Whether the type is nullable.
  */
 fun ksType(declaration: KSDeclaration, vararg arguments: KSType?, nullable: Boolean = false): KSType = mockk {
     every { this@mockk.declaration } returns declaration
