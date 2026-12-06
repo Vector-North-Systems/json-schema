@@ -13,15 +13,15 @@ import com.vectornorthsystems.jsonschema.processor.doubles.ksTypeParameter
 import io.mockk.every
 import io.mockk.slot
 import io.mockk.verify
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
+import kotlin.test.BeforeTest
+import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TypeClassifierImplTest {
 
     private lateinit var classifier: TypeClassifierImpl
 
-    @BeforeEach
+    @BeforeTest
     fun setUp() {
         classifier = TypeClassifierImpl()
     }
