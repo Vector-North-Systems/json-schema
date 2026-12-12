@@ -1,10 +1,15 @@
 package com.vectornorthsystems.jsonschema.processor.visitor
 
 import com.google.devtools.ksp.processing.KSPLogger
-import com.google.devtools.ksp.symbol.*
+import com.google.devtools.ksp.symbol.KSFile
+import com.google.devtools.ksp.symbol.KSPropertyDeclaration
 import com.vectornorthsystems.jsonschema.processor.PrimitiveType
-import com.vectornorthsystems.jsonschema.processor.doubles.*
+import com.vectornorthsystems.jsonschema.processor.doubles.Struct
+import com.vectornorthsystems.jsonschema.processor.doubles.ksAnnotation
+import com.vectornorthsystems.jsonschema.processor.doubles.struct
 import com.vectornorthsystems.jsonschema.processor.node.*
+import com.vectornorthsystems.jsonschema.processor.visitor.annotations.AnnotationRule
+import com.vectornorthsystems.jsonschema.processor.visitor.binding.SerialBindingImpl
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -13,16 +18,17 @@ import kotlin.test.*
 private const val PACKAGE = "com.vectornorthsystems.jsonschema"
 
 /**
- * The visitor with a mocked [AnnotationProcessor], whose own tests cover the keywords it adds. Classes are described
+ * The visitor with a mocked [com.vectornorthsystems.jsonschema.processor.visitor.annotations.AnnotationRule], whose own tests cover the keywords it adds. Classes are described
  * with [struct], whose mocks the real [TypeClassifierImpl] classifies.
  */
 class SchemaVisitorTest {
 
     private val logger = mockk<KSPLogger>(relaxed = true)
-    private val annotationProcessor = mockk<AnnotationProcessor>(relaxed = true)
+    private val annotationRule = mockk<AnnotationRule>(relaxed = true)
 
     // The class under test.
-    private val visitor = SchemaVisitor(annotationProcessor, TypeClassifierImpl(), logger)
+    private val visitor =
+        SchemaVisitor(annotationRule, serialBinding = SerialBindingImpl(), TypeClassifierImpl(), logger)
 
     /**
      * Extends [SchemaVisitor] to visit the declaration of [struct] as the root.
@@ -111,7 +117,7 @@ class SchemaVisitorTest {
     }
 
     @Test
-    fun `each property goes through the annotation processor`() {
+    fun `each property goes through the annotation rule`() {
         // Given a class with a property:
         lateinit var name: KSPropertyDeclaration
         val root = struct("Event") {
@@ -121,13 +127,10 @@ class SchemaVisitorTest {
         // When visiting it...
         val node = visitor.visitDeclarationOf(root)
 
-        // We expect the property node to get the descriptive annotations, and its type's node the others:
+        // We expect the rule to get the property with its node:
         val propertyNode = node.properties.single()
         verify {
-            annotationProcessor.processDescriptiveAnnotations(name, propertyNode)
-            annotationProcessor.processStringAnnotations(name, propertyNode.declaration)
-            annotationProcessor.processIntegerAnnotations(name, propertyNode.declaration)
-            annotationProcessor.processArrayAnnotations(name, propertyNode.declaration)
+            annotationRule.apply(name, propertyNode)
         }
     }
 

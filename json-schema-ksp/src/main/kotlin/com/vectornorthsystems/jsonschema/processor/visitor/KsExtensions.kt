@@ -32,10 +32,10 @@ fun KSClassDeclaration.isValidRoot(logger: KSPLogger?): Boolean {
 }
 
 /**
- * Tells whether a property should not be excluded because is not marked with [SchemaExclude].
+ * Tells whether a property should be excluded because it's marked with [SchemaExclude].
  */
-internal val KSPropertyDeclaration.shouldNotBeExcluded: Boolean
-    get() = annotation<SchemaExclude>() == null
+internal val KSPropertyDeclaration.shouldBeExcluded: Boolean
+    get() = annotation<SchemaExclude>() != null
 
 /**
  * Produces a key that identifies a type with its type arguments, since `Box<String>` and `Box<Int>` have different schemas.

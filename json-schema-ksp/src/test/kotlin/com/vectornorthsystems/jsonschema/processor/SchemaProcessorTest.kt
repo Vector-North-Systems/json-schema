@@ -47,7 +47,12 @@ class SchemaProcessorTest {
     }
 
     private fun processor(dialects: Set<SchemaTarget> = SchemaTarget.entries.toSet()) =
-        SchemaProcessor(generator, Configuration(dialects), logger)
+        SchemaProcessor(
+            schemaVisitorFactory = SchemaVisitorFactoryImpl(),
+            schemaObjectGenerator = generator,
+            configuration = Configuration(dialects),
+            logger
+        )
 
     /**
      * A resolver that finds [symbols] annotated with [SchemaRoot].

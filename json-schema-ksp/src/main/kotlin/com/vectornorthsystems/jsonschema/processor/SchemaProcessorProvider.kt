@@ -15,6 +15,7 @@ class SchemaProcessorProvider : SymbolProcessorProvider {
             .process(environment.options)
 
         return SchemaProcessor(
+            schemaVisitorFactory = SchemaVisitorFactoryImpl(),
             schemaObjectGenerator = SchemaObjectGeneratorImpl(environment.codeGenerator, environment.logger),
             configuration = config,
             logger = environment.logger
