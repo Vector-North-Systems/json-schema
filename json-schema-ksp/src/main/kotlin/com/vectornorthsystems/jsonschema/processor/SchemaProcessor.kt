@@ -23,11 +23,13 @@ import com.vectornorthsystems.jsonschema.processor.writer.schema
  * JSON for each one, and generate the object that holds them. This class only orders the steps, and checks the roots
  * and the names of their objects.
  *
+ * @param schemaVisitorFactory A factory of [SchemaVisitor]s.
  * @param schemaObjectGenerator Generates the object holding the schemas.
  * @param configuration The configuration (from the KSP environment)
  * @param logger The logger.
  */
 internal class SchemaProcessor(
+    private val schemaVisitorFactory: SchemaVisitorFactory,
     private val schemaObjectGenerator: SchemaObjectGenerator,
     private val configuration: Configuration,
     private val logger: KSPLogger,
@@ -46,8 +48,8 @@ internal class SchemaProcessor(
         valid.filterIsInstance<KSClassDeclaration>()
             .filter { symbol -> symbol.isValidRoot(logger) }
             .forEach { symbol ->
-                // We parse the tree with all the supported richness
-                val visitor = SchemaVisitor(AnnotationProcessorImpl(logger), TypeClassifierImpl(), logger)
+                // We parse the tree with all the supported richness.
+                val visitor = schemaVisitorFactory(logger)
                 val objectName = objectName(symbol) ?: return@forEach
                 // The root has no parent, so it's its own placeholder.
                 val parent = ObjectNode(symbol.simpleName.asString())

@@ -6,18 +6,20 @@ import com.google.devtools.ksp.symbol.KSNode
 import com.google.devtools.ksp.symbol.KSPropertyDeclaration
 import com.google.devtools.ksp.symbol.KSType
 import com.google.devtools.ksp.visitor.KSDefaultVisitor
-import com.vectornorthsystems.jsonschema.SchemaRequired
 import com.vectornorthsystems.jsonschema.SchemaRoot
 import com.vectornorthsystems.jsonschema.processor.PrimitiveType
 import com.vectornorthsystems.jsonschema.processor.getQualifiedName
 import com.vectornorthsystems.jsonschema.processor.node.*
+import com.vectornorthsystems.jsonschema.processor.visitor.annotations.AnnotationRule
+import com.vectornorthsystems.jsonschema.processor.visitor.binding.SerialBinding
 
 
 /**
  * A visitor that walks the hierarchy and produces the tree of properties and types using [com.vectornorthsystems.jsonschema.processor.node.Node].
  */
 internal class SchemaVisitor(
-    val annotationProcessor: AnnotationProcessor,
+    val annotationRule: AnnotationRule,
+    val serialBinding: SerialBinding,
     val typeClassifier: TypeClassifier,
     val logger: KSPLogger,
 ) : KSDefaultVisitor<Node, Node>() {
@@ -93,17 +95,14 @@ internal class SchemaVisitor(
         declaration.getAllProperties()
             // Only properties with a backing field hold data, computed ones aren't serialized.
             .filter { it.hasBackingField }
-            // Filter properties marked to be excluded.
-            .filter { it.shouldNotBeExcluded }
-            .forEach {
+            .mapNotNullTo(objectNode.properties) {
                 // Build the node properties.
-                objectNode.properties.add(
-                    propertySchemaFor(
-                        property = it,
-                        containingType = type,
-                        hasNoDefault = it.simpleName.asString() in withoutDefault
-                    )
+                propertySchemaFor(
+                    property = it,
+                    containingType = type,
+                    hasNoDefault = it.simpleName.asString() in withoutDefault
                 )
+
             }
         inProgress.remove(key)
         built[key] = objectNode
@@ -117,36 +116,33 @@ internal class SchemaVisitor(
      * Type parameters are replaced with the type arguments of the containing type.
      * @param property The native property declaration to build.
      * @param containingType The type of the property.
-     * @param hasNoDefault Whether the containing type's constructor takes the property without a default, so a decoder
-     * needs it in the JSON. Such properties are required, as are the ones marked with [SchemaRequired].
+     * @param hasNoDefault Passed on to [SerialBinding].
+     * @return A [PropertyNode], null if excluded.
      */
     private fun propertySchemaFor(
         property: KSPropertyDeclaration,
         containingType: KSType,
         hasNoDefault: Boolean
-    ): PropertyNode {
+    ): PropertyNode? {
+        val serialProperty = serialBinding.property(property, hasNoDefault)
+        // Filter properties marked to be excluded.
+        if (serialProperty.excluded) {
+            return null
+        }
+
         // Build the schema of the property's type first.
         val propertyTypeSchema = schemaFor(type = property.asMemberOf(containingType), symbol = property)
 
         // New node with the obtained schema.
         val propertyNode = PropertyNode(
-            name = property.simpleName.asString(),
+            name = serialProperty.name,
             declaration = propertyTypeSchema,
             source = property,
-            required = hasNoDefault || property.annotation<SchemaRequired>() != null
+            required = serialProperty.required
         )
 
-        // Title and description annotations: apply to all properties.
-        annotationProcessor.processDescriptiveAnnotations(property, propertyNode)
-
-        // Formatting annotations that apply to String properties.
-        annotationProcessor.processStringAnnotations(property, propertyTypeSchema)
-
-        //  Annotations that apply to integer types.
-        annotationProcessor.processIntegerAnnotations(property, propertyTypeSchema)
-
-        // Annotations that apply to array types.
-        annotationProcessor.processArrayAnnotations(property, propertyTypeSchema)
+        // Apply annotation rules
+        annotationRule.apply(property, propertyNode)
 
         return propertyNode
     }

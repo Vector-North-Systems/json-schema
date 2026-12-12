@@ -5,13 +5,7 @@ import com.google.devtools.ksp.symbol.*
 import com.vectornorthsystems.jsonschema.SchemaExclude
 import com.vectornorthsystems.jsonschema.SchemaRoot
 import com.vectornorthsystems.jsonschema.SchemaTarget
-import com.vectornorthsystems.jsonschema.processor.doubles.ksEntry
-import com.vectornorthsystems.jsonschema.processor.doubles.ksAnnotation
-import com.vectornorthsystems.jsonschema.processor.doubles.ksClassDeclaration
-import com.vectornorthsystems.jsonschema.processor.doubles.ksDeclaration
-import com.vectornorthsystems.jsonschema.processor.doubles.ksName
-import com.vectornorthsystems.jsonschema.processor.doubles.ksType
-import com.vectornorthsystems.jsonschema.processor.doubles.ksParameter
+import com.vectornorthsystems.jsonschema.processor.doubles.*
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -91,30 +85,30 @@ class KsExtensionsTest {
 
     // endregion
 
-    // region shouldNotBeExcluded
+    // region shouldBeExcluded
 
     @Test
-    fun getShouldNotBeExcluded() {
-        // Given a way to declare properties with annotations:
+    fun getShouldBeExcluded() {
+        // Given a property with annotations:
         fun property(vararg annotations: KSAnnotation): KSPropertyDeclaration = mockk {
             every { this@mockk.annotations } returns annotations.asSequence()
         }
 
         // When checking properties without SchemaExclude...
         // We expect them to not be excluded:
-        assertTrue(property().shouldNotBeExcluded)
-        assertTrue(property(ksAnnotation("com.vectornorthsystems.jsonschema.SchemaRequired")).shouldNotBeExcluded)
+        assertFalse(property().shouldBeExcluded)
+        assertFalse(property(ksAnnotation("com.vectornorthsystems.jsonschema.SchemaRequired")).shouldBeExcluded)
         // Same simple name, different package.
-        assertTrue(property(ksAnnotation("com.example.SchemaExclude")).shouldNotBeExcluded)
+        assertFalse(property(ksAnnotation("com.example.SchemaExclude")).shouldBeExcluded)
 
         // When checking properties with SchemaExclude, alone or among other annotations...
         // We expect them to be excluded:
-        assertFalse(property(ksAnnotation(SchemaExclude::class.qualifiedName!!)).shouldNotBeExcluded)
-        assertFalse(
+        assertTrue(property(ksAnnotation(SchemaExclude::class.qualifiedName!!)).shouldBeExcluded)
+        assertTrue(
             property(
                 ksAnnotation("com.vectornorthsystems.jsonschema.SchemaRequired"),
                 ksAnnotation(SchemaExclude::class.qualifiedName!!),
-            ).shouldNotBeExcluded
+            ).shouldBeExcluded
         )
     }
 
@@ -309,7 +303,10 @@ class KsExtensionsTest {
 
         // We expect an error at the class naming the unknown target:
         verify {
-            logger.error("@SchemaRoot(targets) has an unknown target 'MISTRAL'. Valid targets are: [GEMINI, OPENAI]", root)
+            logger.error(
+                "@SchemaRoot(targets) has an unknown target 'MISTRAL'. Valid targets are: [GEMINI, OPENAI]",
+                root
+            )
         }
         assertEquals(setOf(SchemaTarget.GEMINI), targets)
     }
