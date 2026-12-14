@@ -121,6 +121,7 @@ internal class StructScope(private val struct: Struct) {
      * @param inBody Whether it's declared in the class's body instead of the constructor.
      * @param hasBackingField Whether it holds data, unlike a computed property.
      * @param annotations The annotations.
+     * @param parameterAnnotations The annotations Kotlin put on its constructor parameter, such as Jackson's.
      * @param type The type.
      */
     fun property(
@@ -129,10 +130,11 @@ internal class StructScope(private val struct: Struct) {
         inBody: Boolean = false,
         hasBackingField: Boolean = true,
         annotations: List<KSAnnotation> = emptyList(),
+        parameterAnnotations: List<KSAnnotation> = emptyList(),
         type: TypeScope.() -> KSType,
     ): KSPropertyDeclaration = add(
-        ksProperty(name, TypeScope(struct).type(), hasBackingField, annotations),
-        name, hasDefault, inBody,
+        ksProperty(name, TypeScope(struct).type(), hasBackingField, annotations, parent = struct.declaration),
+        name, hasDefault, inBody, parameterAnnotations,
     )
 
     /**
@@ -149,7 +151,7 @@ internal class StructScope(private val struct: Struct) {
         hasDefault: Boolean = false,
         annotations: List<KSAnnotation> = emptyList(),
     ): KSPropertyDeclaration {
-        val property = ksProperty(name, annotations = annotations)
+        val property = ksProperty(name, annotations = annotations, parent = struct.declaration)
         every { property.asMemberOf(any()) } answers {
             firstArg<KSType>().arguments[typeArgument].type!!.resolve()
         }
@@ -162,8 +164,9 @@ internal class StructScope(private val struct: Struct) {
         name: String,
         hasDefault: Boolean,
         inBody: Boolean,
+        parameterAnnotations: List<KSAnnotation> = emptyList(),
     ): KSPropertyDeclaration = property.also {
-        struct.add(it, if (inBody) null else ksParameter(name, hasDefault))
+        struct.add(it, if (inBody) null else ksParameter(name, hasDefault, annotations = parameterAnnotations))
     }
 }
 
@@ -227,13 +230,29 @@ internal class TypeScope(private val struct: Struct) {
      * @param qualifiedName The FQN.
      */
     fun enum(vararg entries: String, nullable: Boolean = false, qualifiedName: String = "com.example.Enum"): KSType =
-        ksType(
-            ksClassDeclaration(
-                kind = ClassKind.ENUM_CLASS,
-                qualifiedName = qualifiedName,
-                declarations = entries.map { ksEntry(it) },
-            ), nullable = nullable
-        )
+        enum(entries.map { ksEnumEntry(it) }, nullable = nullable, qualifiedName = qualifiedName)
+
+    /**
+     * An enum class with [entries], built with [ksEnumEntry] to give them annotations, and other [members].
+     *
+     * @param entries The options of the enum.
+     * @param members Its properties and functions.
+     * @param nullable Whether it is nullable or not.
+     * @param qualifiedName The FQN.
+     */
+    fun enum(
+        entries: List<KSClassDeclaration>,
+        members: List<KSDeclaration> = emptyList(),
+        nullable: Boolean = false,
+        qualifiedName: String = "com.example.Enum",
+    ): KSType = ksType(
+        ksClassDeclaration(
+            kind = ClassKind.ENUM_CLASS,
+            simpleName = qualifiedName.substringAfterLast('.'),
+            qualifiedName = qualifiedName,
+            declarations = entries + members,
+        ), nullable = nullable
+    )
 
     /**
      * A type alias named [qualifiedName] for [target].

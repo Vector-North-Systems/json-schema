@@ -1,7 +1,9 @@
 # Errors
 
-The processor reports what it can't describe as a build error, pointing at the property or the class. Values in
-`<angle brackets>` change with your code.
+Errors are produced by different reasons. The cause may be a type can't be described, a contradiction, a feature
+that's not supported in a target dialect, or simply the resulting schema wouldn't match what at decoding class is expecting.
+Errors are reported as a build errors, pointing at the property or the class. Values in `<angle brackets>` change
+depending on the code.
 
 ## Types
 These point at the property.
@@ -31,6 +33,16 @@ These point at the property.
 | `@SchemaMinItems and @SchemaMaxItems only apply to collection properties`  | The property isn't a collection.                             | Remove them. For numbers, use `@SchemaMinimum` and `@SchemaMaximum`. |
 | `@SchemaMinItems(<value>) can't be negative`, and the same for `@SchemaMaxItems` | The bound is negative.                                 | Use 0 or more.                                   |
 | `@SchemaMinItems(<min>) is greater than @SchemaMaxItems(<max>)`            | No size fits between the bounds.                             | Swap or fix the bounds.                          |
+
+## Serialization
+From the annotations of serialization libraries; see [Serialization libraries](serialization.md).
+
+| Message                                                                                                   | Cause                                                              | Fix                                                                                   |
+|-----------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| `Serialization libraries disagree on the name of this property: <library> names it '<name>', <library> names it '<name>'` | Two libraries rename a property, or an enum entry, differently. It points at the property or the entry. | Give both the same name, or remove one of the annotations. |
+| `Properties <property>, <property> are all named '<name>' in JSON`                                        | A property is renamed to the name of another, e.g. `val id` and `@SerialName("id") val userId`. It points at the class. | Rename one of them. |
+| `Enum entries <entry>, <entry> are all named '<name>' in JSON`                                            | An entry is renamed to the name of another. It points at the enum class. | Rename one of them. |
+| `No schema for this property: Jackson writes <enum> as its @JsonValue <member>, whose values can't be known at compile time. Name each entry with @JsonProperty instead` | The enum is written as the value of a `@JsonValue` property or function. It points at the property. | Name each entry with `@JsonProperty("...")`, and remove `@JsonValue`. See [Enums](serialization.md#enums). |
 
 ## Roots
 These point at the class with `@SchemaRoot`.

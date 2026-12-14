@@ -3,19 +3,25 @@ package com.vectornorthsystems.jsonschema.processor.visitor
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSPropertyDeclaration
+import com.google.devtools.ksp.symbol.KSType
 import com.vectornorthsystems.jsonschema.processor.PrimitiveType
 import com.vectornorthsystems.jsonschema.processor.doubles.Struct
 import com.vectornorthsystems.jsonschema.processor.doubles.ksAnnotation
+import com.vectornorthsystems.jsonschema.processor.doubles.ksEnumEntry
+import com.vectornorthsystems.jsonschema.processor.doubles.ksProperty
 import com.vectornorthsystems.jsonschema.processor.doubles.struct
 import com.vectornorthsystems.jsonschema.processor.node.*
 import com.vectornorthsystems.jsonschema.processor.visitor.annotations.AnnotationRule
 import com.vectornorthsystems.jsonschema.processor.visitor.binding.SerialBindingImpl
+import com.vectornorthsystems.jsonschema.processor.visitor.serialization.serializationLibraries
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlin.test.*
 
 private const val PACKAGE = "com.vectornorthsystems.jsonschema"
+
+private fun serialName(value: String) = ksAnnotation("kotlinx.serialization.SerialName", mapOf("value" to value))
 
 /**
  * The visitor with a mocked [com.vectornorthsystems.jsonschema.processor.visitor.annotations.AnnotationRule], whose own tests cover the keywords it adds. Classes are described
@@ -28,7 +34,7 @@ class SchemaVisitorTest {
 
     // The class under test.
     private val visitor =
-        SchemaVisitor(annotationRule, serialBinding = SerialBindingImpl(), TypeClassifierImpl(), logger)
+        SchemaVisitor(annotationRule, SerialBindingImpl(serializationLibraries(logger)), TypeClassifierImpl(), logger)
 
     /**
      * Extends [SchemaVisitor] to visit the declaration of [struct] as the root.
@@ -114,6 +120,69 @@ class SchemaVisitorTest {
 
         // We expect the property, not required:
         assertFalse(node.properties.single().required)
+    }
+
+    @Test
+    fun `serial names from the property or its constructor parameter name the property`() {
+        // Given a property renamed with kotlinx.serialization, and one renamed with Jackson on its parameter:
+        val root = struct("User") {
+            property(
+                "userId",
+                annotations = listOf(ksAnnotation("kotlinx.serialization.SerialName", mapOf("value" to "user_id")))
+            ) { primitive(PrimitiveType.STRING) }
+            property(
+                "fullName",
+                parameterAnnotations = listOf(
+                    ksAnnotation("com.fasterxml.jackson.annotation.JsonProperty", mapOf("value" to "full_name"))
+                )
+            ) { primitive(PrimitiveType.STRING) }
+        }
+
+        // When visiting it...
+        val node = visitor.visitDeclarationOf(root)
+
+        // We expect the serial names, and the properties still required, since they're matched to parameters by name:
+        assertEquals(
+            mapOf("user_id" to true, "full_name" to true),
+            node.properties.associate { it.name to it.required }
+        )
+    }
+
+    @Test
+    fun `properties ignored by a serialization library are left out`() {
+        // Given a property that kotlinx.serialization ignores:
+        val root = struct("Account") {
+            property("email") { primitive(PrimitiveType.STRING) }
+            property(
+                "cache",
+                hasDefault = true,
+                annotations = listOf(ksAnnotation("kotlinx.serialization.Transient"))
+            ) { primitive(PrimitiveType.STRING) }
+        }
+
+        // When visiting it...
+        val node = visitor.visitDeclarationOf(root)
+
+        // We expect only the other property:
+        assertEquals(listOf("email"), node.properties.map { it.name })
+    }
+
+    @Test
+    fun `properties with the same name in JSON are an error`() {
+        // Given a property renamed to the name of another:
+        val root = struct("User") {
+            property("id") { primitive(PrimitiveType.STRING) }
+            property(
+                "userId",
+                annotations = listOf(ksAnnotation("kotlinx.serialization.SerialName", mapOf("value" to "id")))
+            ) { primitive(PrimitiveType.STRING) }
+        }
+
+        // When visiting it...
+        visitor.visitDeclarationOf(root)
+
+        // We expect the error to name both, pointing at the class:
+        verify { logger.error("Properties id, userId are all named 'id' in JSON", root.declaration) }
     }
 
     @Test
@@ -206,6 +275,85 @@ class SchemaVisitorTest {
         val unitSystem = assertIs<PrimitiveNode>(node.properties.single().declaration)
         assertEquals(PrimitiveType.STRING, unitSystem.type)
         assertEquals(listOf("METRIC", "IMPERIAL"), unitSystem.enum)
+    }
+
+    @Test
+    fun `enum entries are written with their serial names`() {
+        // Given an enum whose entries are renamed with kotlinx.serialization, except one:
+        val root = struct("Account") {
+            property("status") {
+                enum(
+                    listOf(
+                        ksEnumEntry("ACTIVE", annotations = listOf(serialName("active"))),
+                        ksEnumEntry("SUSPENDED", annotations = listOf(serialName("suspended"))),
+                        ksEnumEntry("CLOSED"),
+                    )
+                )
+            }
+        }
+
+        // When visiting...
+        val node = visitor.visitDeclarationOf(root)
+
+        // We expect the serial names, and the entry's own name where there's none:
+        val status = assertIs<PrimitiveNode>(node.properties.single().declaration)
+        assertEquals(listOf("active", "suspended", "CLOSED"), status.enum)
+    }
+
+    @Test
+    fun `enum entries with the same value in JSON are an error`() {
+        // Given an enum with an entry renamed to the name of another:
+        lateinit var status: KSType
+        val root = struct("Account") {
+            property("status") {
+                enum(
+                    listOf(ksEnumEntry("active"), ksEnumEntry("ACTIVE", annotations = listOf(serialName("active")))),
+                    qualifiedName = "com.example.Status",
+                ).also { status = it }
+            }
+        }
+
+        // When visiting...
+        visitor.visitDeclarationOf(root)
+
+        // We expect the error to name both, pointing at the enum:
+        val enum = status.declaration
+        verify { logger.error("Enum entries active, ACTIVE are all named 'active' in JSON", enum) }
+    }
+
+    @Test
+    fun `an enum written as a JsonValue is an error with a placeholder`() {
+        // Given an enum that Jackson writes as the value of its `code` property:
+        lateinit var property: KSPropertyDeclaration
+        val root = struct("Account") {
+            property = property("status") {
+                enum(
+                    listOf(ksEnumEntry("ACTIVE")),
+                    members = listOf(
+                        ksProperty(
+                            "code",
+                            getterAnnotations = listOf(ksAnnotation("com.fasterxml.jackson.annotation.JsonValue"))
+                        )
+                    ),
+                    qualifiedName = "com.example.Status",
+                )
+            }
+        }
+
+        // When visiting...
+        val node = visitor.visitDeclarationOf(root)
+
+        // We expect the error against the property, and a plain string in place of the enum:
+        verify {
+            logger.error(
+                "No schema for this property: Jackson writes Status as its @JsonValue code, whose values can't be " +
+                        "known at compile time. Name each entry with @JsonProperty instead",
+                property
+            )
+        }
+        val placeholder = assertIs<PrimitiveNode>(node.properties.single().declaration)
+        assertEquals(PrimitiveType.STRING, placeholder.type)
+        assertNull(placeholder.enum)
     }
 
     @Test

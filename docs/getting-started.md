@@ -120,7 +120,9 @@ val complex = Json.decodeFromString<Complex>(answer)
 ```
 
 > [!NOTE]
-> `@Serializable` is for `kotlinx.serialization`; this library doesn't depend on it and works with any decoder.
+> `@Serializable` is for `kotlinx.serialization`; this library doesn't depend on it and works with any decoder. It
+> reads the names that kotlinx.serialization, Moshi, Gson and Jackson annotations give properties; see
+> [Serialization libraries](reference/serialization.md).
 
 ## Next
 - [Concepts](concepts.md), for how defaults and nullability shape the schema in each dialect.

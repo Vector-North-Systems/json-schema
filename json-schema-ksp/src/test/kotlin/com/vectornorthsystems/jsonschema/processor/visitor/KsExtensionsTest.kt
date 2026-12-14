@@ -166,21 +166,24 @@ class KsExtensionsTest {
     @Test
     fun enumEntries() {
         // Given an enum whose members are entries, a function and a companion:
+        val red = ksClassDeclaration(ClassKind.ENUM_ENTRY, simpleName = "RED")
+        val green = ksClassDeclaration(ClassKind.ENUM_ENTRY, simpleName = "GREEN")
+        val blue = ksClassDeclaration(ClassKind.ENUM_ENTRY, simpleName = "BLUE")
         val enum = mockk<KSClassDeclaration> {
             every { declarations } returns sequenceOf(
-                ksClassDeclaration(ClassKind.ENUM_ENTRY, simpleName = "RED"),
+                red,
                 mockk<KSFunctionDeclaration>(),
-                ksClassDeclaration(ClassKind.ENUM_ENTRY, simpleName = "GREEN"),
+                green,
                 ksClassDeclaration(ClassKind.OBJECT, simpleName = "Companion"),
-                ksClassDeclaration(ClassKind.ENUM_ENTRY, simpleName = "BLUE"),
+                blue,
             )
         }
 
         // When listing its entries...
         val entries = enum.enumEntries()
 
-        // We expect only the entries, in declaration order:
-        assertEquals(listOf("RED", "GREEN", "BLUE"), entries)
+        // We expect only the entries, the same declarations, in declaration order:
+        assertEquals(listOf(red, green, blue), entries)
     }
 
     @Test
@@ -232,8 +235,8 @@ class KsExtensionsTest {
     @Test
     fun `enum entry names come from types and declarations, anything else has none`() {
         // Given an entry as a type, as a declaration, and values that aren't entries:
-        val asType = ksType(ksEntry("GEMINI"))
-        val asDeclaration = ksEntry("GEMINI")
+        val asType = ksType(ksEnumEntry("GEMINI"))
+        val asDeclaration = ksEnumEntry("GEMINI")
 
         // When reading their names...
         // We expect the entry's name for the first two, and null for the others:
@@ -278,6 +281,69 @@ class KsExtensionsTest {
 
     // endregion
 
+    // region constructorParameter
+
+    /**
+     * A class whose primary constructor has [parameters].
+     */
+    private fun classWith(vararg parameters: KSValueParameter): KSClassDeclaration = ksClassDeclaration().also {
+        every { it.primaryConstructor?.parameters } returns parameters.toList()
+    }
+
+    @Test
+    fun `the constructor parameter is the val or var of the same name in the declaring class`() {
+        // Given a class whose constructor declares `id` and `name`:
+        val name = ksParameter("name", hasDefault = false)
+        val parent = classWith(ksParameter("id", hasDefault = false), name)
+
+        // When looking up the parameter of its `name` property...
+        // We expect the one that declares it:
+        assertSame(name, ksProperty("name", parent = parent).constructorParameter)
+    }
+
+    @Test
+    fun `a plain parameter of the same name doesn't declare the property`() {
+        // Given a class whose constructor takes `name` without val, to initialize a body property of the same name:
+        val parent = classWith(ksParameter("name", hasDefault = false, isVal = false))
+
+        // When looking up the parameter of the property...
+        // We expect none:
+        assertNull(ksProperty("name", parent = parent).constructorParameter)
+    }
+
+    @Test
+    fun `a property declared in the body, or outside a class, has no constructor parameter`() {
+        // Given a class whose constructor doesn't declare `name`, and one without a primary constructor:
+        val other = classWith(ksParameter("id", hasDefault = false))
+        val withoutConstructor = ksClassDeclaration(kind = ClassKind.OBJECT).also {
+            every { it.primaryConstructor } returns null
+        }
+
+        // When looking up the parameter of a `name` property in each, and of one without a declaring class...
+        // We expect none:
+        assertNull(ksProperty("name", parent = other).constructorParameter)
+        assertNull(ksProperty("name", parent = withoutConstructor).constructorParameter)
+        assertNull(ksProperty("name", parent = null).constructorParameter)
+    }
+
+    // endregion
+
+    // region annotation
+
+    @Test
+    fun `annotations are found by qualified name`() {
+        // Given a property with an annotation, and one with the same simple name in another package:
+        val annotation = ksAnnotation("com.example.Name")
+        val property = ksProperty(annotations = listOf(ksAnnotation("com.other.Name"), annotation))
+
+        // When looking it up by qualified name...
+        // We expect the one in the given package, and none for a name it doesn't have:
+        assertSame(annotation, property.annotation("com.example.Name"))
+        assertNull(property.annotation("com.example.Other"))
+    }
+
+    // endregion
+
     // region dialects
 
     /**
@@ -296,7 +362,7 @@ class KsExtensionsTest {
     fun `an unknown target is an error pointing at the class`() {
         // Given a root asking for a target this processor doesn't know, next to a known one:
         val logger = mockk<KSPLogger>(relaxed = true)
-        val root = rootWithTargets(arrayOf(ksEntry("GEMINI"), ksEntry("MISTRAL")))
+        val root = rootWithTargets(arrayOf(ksEnumEntry("GEMINI"), ksEnumEntry("MISTRAL")))
 
         // When reading its targets...
         val targets = root.dialects(logger)
@@ -343,10 +409,10 @@ class KsExtensionsTest {
     fun `targets are read from enum entries given as declarations or types`() {
         // Given targets as an array of declarations, as a list, and as a type (older KSP versions):
         val logger = mockk<KSPLogger>(relaxed = true)
-        val asType = ksType(ksEntry("GEMINI"))
+        val asType = ksType(ksEnumEntry("GEMINI"))
         val roots = listOf(
-            rootWithTargets(arrayOf(ksEntry("GEMINI"))),
-            rootWithTargets(listOf(ksEntry("GEMINI"))),
+            rootWithTargets(arrayOf(ksEnumEntry("GEMINI"))),
+            rootWithTargets(listOf(ksEnumEntry("GEMINI"))),
             rootWithTargets(arrayOf(asType)),
         )
 

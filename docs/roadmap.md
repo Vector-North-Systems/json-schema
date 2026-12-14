@@ -3,10 +3,14 @@
 Planned, roughly in order. Features with design decisions to make have a proposal in [`proposals`](proposals), linked
 below.
 
-1. **Serialization names.** Use the names the decoder expects and leave out `@Transient` properties, starting with
-   kotlinx.serialization's `@SerialName`, then Moshi's `@Json(name)`, Gson's `@SerializedName` and Jackson's
-   `@JsonProperty`. Decoding tests will verify the missing-property behavior in
-   [Required and nullable properties](concepts.md#required-and-nullable-properties) for each supported decoder.
+1. **Decoding tests for each serialization library.** The annotations of kotlinx.serialization, Moshi, Gson and
+   Jackson are read (see [Serialization libraries](reference/serialization.md)). Tests that decode answers with each
+   library will verify them, and the missing-property behavior in
+   [Required and nullable properties](concepts.md#required-and-nullable-properties). With them, enums with a custom
+   serializer, like kotlinx.serialization's `@Serializable(with = ...)`, Gson's `@JsonAdapter` or Jackson's
+   `@JsonSerialize`, will fail the build like Jackson's `@JsonValue` does: their values can't be known at compile time.
+   The tests are needed first, to check how KSP gives `@Serializable` without `with`, whose default is
+   `KSerializer::class`.
 2. **Sealed classes through `anyOf`.** Each subclass becomes an option, with a discriminator property so the answer
    can be decoded. Later, `@SchemaSubtypes` for interfaces and abstract classes, whose subclasses the compiler doesn't
    know.

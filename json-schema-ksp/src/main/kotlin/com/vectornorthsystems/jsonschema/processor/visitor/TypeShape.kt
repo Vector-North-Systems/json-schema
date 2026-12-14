@@ -36,7 +36,7 @@ internal sealed interface TypeShape {
     /**
      * An enum class with its entry names.
      */
-    data class EnumOf(val entries: List<String>) : TypeShape
+    data class EnumOf(val entries: List<KSClassDeclaration>) : TypeShape
 
     /**
      * A value class, which is serialized as the [underlying] type it wraps.

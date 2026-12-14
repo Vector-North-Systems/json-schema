@@ -7,7 +7,7 @@ import com.vectornorthsystems.jsonschema.processor.visitor.chain.Handler
 import com.vectornorthsystems.jsonschema.processor.visitor.enumEntries
 
 /**
- * Describes an enum class by its entry names.
+ * Describes an enum class.
  */
 internal object EnumHandler : Handler<KSType, TypeShape> {
     override fun process(value: KSType): TypeShape {

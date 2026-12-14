@@ -17,6 +17,8 @@ the things to watch out for.
 ## Reference
 - [Types](reference/types.md): how each Kotlin type is described, and which properties are included.
 - [Annotations](reference/annotations.md): every annotation, the types it applies to and the keyword it writes.
+- [Serialization libraries](reference/serialization.md): the kotlinx.serialization, Moshi, Gson and Jackson
+  annotations that rename properties and enum entries, or leave properties out.
 - [Dialects](reference/targets.md): the targets, how to choose them, and how they differ.
 - [Errors](reference/errors.md): every build error, its cause and its fix.
 

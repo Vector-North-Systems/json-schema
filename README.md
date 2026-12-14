@@ -157,6 +157,11 @@ accepted items in a response array. To support this feature, this library provid
 `@SchemaDescription`, `@SchemaFormat`, `@SchemaMinimum`, and `@SchemaMaxItems`.
 See [Annotations](docs/reference/annotations.md) for all of them.
 
+### Serialization libraries
+The schema uses the names your decoder expects. Annotations from kotlinx.serialization, Moshi, Gson and Jackson, like
+`@SerialName("user_id")` or `@JsonIgnore`, rename properties and enum entries, or leave properties out, with no
+dependency on the library. See [Serialization libraries](docs/reference/serialization.md).
+
 ## Documentation
 | To                                                           | Read                                                             |
 |--------------------------------------------------------------|------------------------------------------------------------------|
@@ -166,6 +171,7 @@ See [Annotations](docs/reference/annotations.md) for all of them.
 | Choose the provider at runtime                               | [Runtime targets](docs/guides/runtime-targets.md)                |
 | Look up how a Kotlin type is described                       | [Types](docs/reference/types.md)                                 |
 | Look up an annotation                                        | [Annotations](docs/reference/annotations.md)                     |
+| See which serialization library annotations are read         | [Serialization libraries](docs/reference/serialization.md)       |
 | Compare the dialects, or choose which ones are generated     | [Dialects](docs/reference/targets.md)                            |
 | Fix a build error                                            | [Errors](docs/reference/errors.md)                               |
 | See what's planned, and the known issues                     | [Roadmap](docs/roadmap.md)                                       |

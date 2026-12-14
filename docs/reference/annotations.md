@@ -40,6 +40,9 @@ val schema = StarCraft.GEMINI
 
 An annotation on a property it doesn't apply to fails the build; see [Errors](errors.md#annotations).
 
+The annotations of kotlinx.serialization, Moshi, Gson and Jackson are read too: they rename properties and enum
+entries, leave properties out, or make them required. See [Serialization libraries](serialization.md).
+
 ### `@SchemaTitle` and `@SchemaDescription`
 A short name for the property, and a description of it. The description is the main way to tell the AI model what to put
 in a property.
@@ -51,7 +54,8 @@ for your own code. It has no effect in the dialects where every property is alre
 
 ### `@SchemaExclude`
 Leaves a property out of the schema, so the model doesn't produce it. The property needs a default, or the answer
-may not decode, depending on the serialization library used.
+may not decode, depending on the serialization library used. Properties the library skips, like kotlinx.serialization's
+`@Transient`, are left out without it; see [Serialization libraries](serialization.md).
 
 ### `@SchemaFormat`
 The syntax of a `String` property:

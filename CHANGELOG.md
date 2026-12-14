@@ -8,11 +8,20 @@ or the API (annotations).
 ## [Unreleased]
 
 ### Added
+- The annotations of serialization libraries are read, by name, without depending on them: kotlinx.serialization's
+  `@SerialName`, `@Transient` and `@Required`, Moshi's `@Json`, Gson's `@SerializedName`, and Jackson's
+  `@JsonProperty` and `@JsonIgnore`. They rename properties and enum entries, leave properties out, or make them
+  required. See [Serialization libraries](docs/reference/serialization.md).
+- Build errors for names the libraries disagree on, for properties or enum entries with the same name in JSON, and for
+  enums that Jackson writes with `@JsonValue`.
 - Concrete collections and maps produce an array or an object, like their interfaces: `ArrayList`, `HashSet`,
   `LinkedHashSet`, `ArrayDeque`, `LinkedList`, `TreeSet`, `HashMap`, `LinkedHashMap`, `TreeMap` and
   `ConcurrentHashMap`.
 
 ### Changed
+- Schemas of classes that use those annotations change: properties and enum values take their serial names, and
+  skipped properties are left out. Before, the Kotlin names were used and every property with a backing field was
+  included, which didn't match what the decoder reads.
 - Classes from the `kotlin`, `kotlinx`, `java` and `javax` packages produce a build error that points at the property,
   except the [library types](docs/reference/types.md#library-types) that are supported: `Pair`, `Triple`, `Unit`,
   enums, and the collections above. Before, they were described by their fields, which rarely matches the intended

@@ -158,8 +158,8 @@ serialization library it targets, varies by tool.
 
 **OpenAI's Java SDK** can derive a schema from a class at runtime, using reflection and Jackson annotations. If you only
 call OpenAI, from the JVM, with Jackson, it's a good option. This library differs in what happens around that: schemas
-for several providers from one class, generated at compile time, matched to kotlinx.serialization's decoding, and
-usable with any HTTP client or SDK.
+for several providers from one class, generated at compile time, matched to the names your serialization library
+decodes (kotlinx.serialization, Moshi, Gson or Jackson), and usable with any HTTP client or SDK.
 
 **Other languages** have had this for a while. The providers' documentation shows Python examples with Pydantic and
 TypeScript examples with Zod, where a class or a type is the schema. This library brings the same approach to Kotlin,

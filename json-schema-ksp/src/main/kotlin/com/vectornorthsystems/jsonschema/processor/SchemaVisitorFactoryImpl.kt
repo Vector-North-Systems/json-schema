@@ -5,6 +5,7 @@ import com.vectornorthsystems.jsonschema.processor.visitor.SchemaVisitor
 import com.vectornorthsystems.jsonschema.processor.visitor.TypeClassifierImpl
 import com.vectornorthsystems.jsonschema.processor.visitor.annotations.annotationRules
 import com.vectornorthsystems.jsonschema.processor.visitor.binding.SerialBindingImpl
+import com.vectornorthsystems.jsonschema.processor.visitor.serialization.serializationLibraries
 
 internal class SchemaVisitorFactoryImpl : SchemaVisitorFactory {
     /**
@@ -13,7 +14,7 @@ internal class SchemaVisitorFactoryImpl : SchemaVisitorFactory {
      */
     override fun invoke(logger: KSPLogger) = SchemaVisitor(
         annotationRule = annotationRules(logger),
-        serialBinding = SerialBindingImpl(),
+        serialBinding = SerialBindingImpl(serializationLibraries(logger)),
         typeClassifier = TypeClassifierImpl(),
         logger = logger
     )
