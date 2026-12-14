@@ -1,10 +1,7 @@
 package com.vectornorthsystems.jsonschema.processor.visitor
 
 import com.google.devtools.ksp.processing.KSPLogger
-import com.google.devtools.ksp.symbol.KSClassDeclaration
-import com.google.devtools.ksp.symbol.KSNode
-import com.google.devtools.ksp.symbol.KSPropertyDeclaration
-import com.google.devtools.ksp.symbol.KSType
+import com.google.devtools.ksp.symbol.*
 import com.google.devtools.ksp.visitor.KSDefaultVisitor
 import com.vectornorthsystems.jsonschema.SchemaRoot
 import com.vectornorthsystems.jsonschema.processor.PrimitiveType
@@ -102,8 +99,8 @@ internal class SchemaVisitor(
                     containingType = type,
                     hasNoDefault = it.simpleName.asString() in withoutDefault
                 )
-
             }
+        reportDuplicateNames(objectNode, declaration)
         inProgress.remove(key)
         built[key] = objectNode
 
@@ -168,13 +165,28 @@ internal class SchemaVisitor(
             is TypeShape.Alias -> schemaFor(type = shape.target, symbol = symbol)
             is TypeShape.Primitive -> PrimitiveNode(shape.type).apply { minimum = shape.minimum }
             is TypeShape.PrimitiveCollection -> primitiveArraySchemaFor(shape.qualifiedName)
-            is TypeShape.EnumOf -> PrimitiveNode(PrimitiveType.STRING, shape.entries)
+            is TypeShape.EnumOf -> enumSchemaFor(shape, type, symbol)
             is TypeShape.Collection -> ArrayNode(schemaFor(type = shape.element, symbol = symbol))
             is TypeShape.MapOf -> mapSchemaFor(shape, type, symbol)
             is TypeShape.Value -> schemaFor(type = shape.underlying, symbol = symbol)
             is TypeShape.Object -> objectSchemaFor(shape.declaration, type.makeNotNullable())
             is TypeShape.Unsupported -> unsupported(shape.reason, symbol)
         }
+
+    /**
+     * Produces a primitive string with the values of the enum's entries, as the serialization libraries write them.
+     *
+     * An enum whose values the libraries take from elsewhere, such as Jackson's `@JsonValue`, is an error.
+     */
+    private fun enumSchemaFor(shape: TypeShape.EnumOf, type: KSType, symbol: KSNode): Node {
+        val declaration = type.declaration as KSClassDeclaration
+        serialBinding.customEnumValues(declaration)?.let { reason -> return unsupported(reason, symbol) }
+
+        val values = shape.entries.map { entry -> entry to serialBinding.enumEntryName(entry) }
+        reportDuplicateEnumEntries(values, declaration)
+
+        return PrimitiveNode(PrimitiveType.STRING, values.map { (_, value) -> value })
+    }
 
     private fun primitiveArraySchemaFor(qualifiedName: String): Node =
         ArrayNode(PrimitiveNode(knownPrimitiveArrayTypes.getValue(qualifiedName)))
@@ -222,5 +234,48 @@ internal class SchemaVisitor(
             candidate = "$name${suffix++}"
         }
         return candidate
+    }
+
+
+    /**
+     * Reports properties of [objectNode] that have the same name in JSON, which serial names can cause.
+     * For example:
+     * ```
+     * val a
+     * // and
+     * @SerialName("a")
+     * val b
+     * ```
+     * An object can't have the same key twice.
+     *
+     * @param objectNode The object, with its properties.
+     * @param declaration The class, where the error is reported.
+     */
+    private fun reportDuplicateNames(objectNode: ObjectNode, declaration: KSClassDeclaration) {
+        objectNode.properties
+            .groupBy { it.name }
+            .filterValues { it.size > 1 }
+            .forEach { (name, properties) ->
+                val declared = properties.joinToString { (it.source as? KSDeclaration)?.simpleName?.asString() ?: name }
+                logger.error("Properties $declared are all named '$name' in JSON", declaration)
+            }
+    }
+
+    /**
+     * Reports entries of an enum that have the same value in JSON, which serial names can cause.
+     *
+     * @param enumEntries The entries, with their values.
+     * @param declaration The enum class, where the error is reported.
+     */
+    private fun reportDuplicateEnumEntries(
+        enumEntries: List<Pair<KSClassDeclaration, String>>,
+        declaration: KSClassDeclaration
+    ) {
+        enumEntries.groupBy { it.second }
+            .filterValues { it.size > 1 }
+            .forEach { (name, enumEntries) ->
+                val declared = enumEntries.joinToString { (entry, _) -> entry.simpleName.asString() }
+                logger.error("Enum entries $declared are all named '$name' in JSON", symbol = declaration)
+            }
     }
 }

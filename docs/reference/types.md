@@ -14,7 +14,7 @@ These rules apply to all dialects, except where [a dialect rejects a type](#type
 | `Float`, `Double`                                                 | `number`                                      |
 | `Boolean`                                                         | `boolean`                                     |
 | `String`, `Char`                                                  | `string`                                      |
-| Enum classes                                                      | `string` with `enum` set to the entry names   |
+| Enum classes                                                      | `string` with `enum` set to the entry names, or their [serial names](serialization.md#enums) |
 | `Array`, `List`, `Set`, `Collection`, `Iterable` (mutable or not) | `array`, with `items` from the element type   |
 | `IntArray`, `BooleanArray` and the other primitive arrays         | `array` of the matching primitive             |
 | `Map<String, V>` and `MutableMap<String, V>`                      | `object` with `additionalProperties` from `V` |
@@ -131,9 +131,10 @@ These fail the build in every dialect; see [Errors](errors.md#types).
 ## Properties
 - Only properties with a backing field are included. Computed and delegated properties aren't data, so they're left
   out. Inherited properties are included.
-- Properties marked with `@SchemaExclude` are left out.
-- Property names are the Kotlin names. Names from serialization annotations, like `@SerialName`, aren't read yet; see
-  the [roadmap](../roadmap.md).
+- Properties marked with `@SchemaExclude` are left out, and so are those a serialization library skips, like
+  kotlinx.serialization's `@Transient`.
+- Property names are the Kotlin names, or the names a serialization library gives them, like `@SerialName("user_id")`.
+  See [Serialization libraries](serialization.md).
 - Properties are written in declaration order today. The order isn't a documented guarantee yet; see the
   [roadmap](../roadmap.md).
 
@@ -145,7 +146,8 @@ optional properties:
 - Primary constructor parameters without a default are required. They're matched to properties by name in the class
   being described, so an inherited property is required when the subclass's constructor takes it without a default.
 - Properties with a default, or declared in the class body, are optional, since they always have an initial value.
-- `@SchemaRequired` makes a property required, even with a default.
+- `@SchemaRequired` makes a property required, even with a default, and so do kotlinx.serialization's `@Required` and
+  Jackson's `@JsonProperty(required = true)`.
 
 For classes from compiled libraries, see the [known issues](../roadmap.md#known-issues).
 

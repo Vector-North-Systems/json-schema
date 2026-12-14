@@ -62,21 +62,54 @@ internal fun KSClassDeclaration.parametersWithoutDefault(): Set<String> =
         .orEmpty()
 
 /**
- * Returns the string representation of enum constants.
+ * The primary constructor parameter that declares this property, e.g. `name` in `class A(val name: String)`.
+ *
+ * Kotlin puts an annotation without a use-site target on the parameter when its targets allow it, so the property
+ * itself doesn't have it. The parameter is looked up in the class that declares the property, which for an inherited
+ * property is the superclass. A parameter that is not a `val` or `var` only shares the name, so it isn't the one.
  */
-internal fun KSClassDeclaration.enumEntries(): List<String> =
+internal val KSPropertyDeclaration.constructorParameter: KSValueParameter?
+    get() = (parentDeclaration as? KSClassDeclaration)
+        ?.primaryConstructor
+        ?.parameters
+        ?.firstOrNull { (it.isVal || it.isVar) && it.name?.asString() == simpleName.asString() }
+
+/**
+ * Returns the enum entries on an enum.
+ * @return The entries, empty if none.
+ */
+internal fun KSClassDeclaration.enumEntries(): List<KSClassDeclaration> =
     declarations
         .filterIsInstance<KSClassDeclaration>()
         .filter { it.classKind == ClassKind.ENUM_ENTRY }
-        .map { it.simpleName.asString() }
         .toList()
 
+/**
+ * Finds an annotation in the annotated element.
+ * @param T the annotation type.
+ * @return The annotation, null if not found.
+ */
 internal inline fun <reified T : Annotation> KSAnnotated.annotation(): KSAnnotation? =
+    annotation(T::class.qualifiedName!!)
+
+/**
+ * Finds an annotation in the annotated element.
+ *
+ * @param qualifiedName The fully qualified name of the annotation.
+ * @return The annotation, null if not found.
+ */
+internal fun KSAnnotated.annotation(qualifiedName: String): KSAnnotation? =
     annotations.firstOrNull {
-        it.shortName.asString() == T::class.simpleName &&
-                it.annotationType.resolve().declaration.qualifiedName?.asString() == T::class.qualifiedName
+        it.shortName.asString() == qualifiedName.substringAfterLast('.') &&
+                it.annotationType.resolve().declaration.qualifiedName?.asString() == qualifiedName
     }
 
+/**
+ * Finds the value of an annotation argument.
+ *
+ * @param name The name of the argument.
+ * @return The value, null if not found.
+ */
 internal fun KSAnnotation.argument(name: String): Any? =
     arguments.firstOrNull { it.name?.asString() == name }?.value
 

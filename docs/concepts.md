@@ -96,6 +96,11 @@ behavior, and will be checked by tests (see the [roadmap](roadmap.md)). Moshi an
 (Moshi's Kotlin adapters, `jackson-module-kotlin`) to use defaults. Gson ignores Kotlin defaults and nullability, so a
 missing property becomes `null`, even in a non-null property.
 
+## Serialization libraries
+The schema follows the decoder: the names that kotlinx.serialization, Moshi, Gson or Jackson annotations give
+properties and enum entries, and the properties they skip. Nothing to configure, and no dependency on any of them. See
+[Serialization libraries](reference/serialization.md).
+
 ## Annotations
 What the class can't say, annotations add: a description that tells the model what to put in a property, or a
 constraint on its value, like a minimum or a date format. They're written as the matching JSON Schema keywords. See

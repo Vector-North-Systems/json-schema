@@ -201,7 +201,8 @@ class TypeClassifierImplTest {
         val parameter = ksTypeParameter("E")
         val target = ksType("java.util.ArrayList", ksType(parameter))
         val substituted = ksType("java.util.ArrayList", ksType("kotlin.String"))
-        val type = ksType(ksTypeAlias("kotlin.collections.ArrayList", target, listOf(parameter)), ksType("kotlin.String"))
+        val type =
+            ksType(ksTypeAlias("kotlin.collections.ArrayList", target, listOf(parameter)), ksType("kotlin.String"))
         val replaced = slot<List<KSTypeArgument>>()
         every { target.replace(capture(replaced)) } returns substituted
 
@@ -317,21 +318,23 @@ class TypeClassifierImplTest {
     @Test
     fun `an enum is described by its entries`() {
         // Given an enum with two entries, and a nested class and a function that aren't entries:
+        val red = ksClassDeclaration(kind = ClassKind.ENUM_ENTRY, simpleName = "RED")
+        val green = ksClassDeclaration(kind = ClassKind.ENUM_ENTRY, simpleName = "GREEN")
         val declaration = ksClassDeclaration(
             kind = ClassKind.ENUM_CLASS,
             declarations = listOf(
-                ksClassDeclaration(kind = ClassKind.ENUM_ENTRY, simpleName = "RED"),
+                red,
                 ksClassDeclaration(kind = ClassKind.CLASS, simpleName = "Helper"),
                 ksDeclaration("com.example.Color.describe"),
-                ksClassDeclaration(kind = ClassKind.ENUM_ENTRY, simpleName = "GREEN"),
+                green,
             )
         )
 
         // When classifying...
         val shape = classifier.classify(ksType(declaration))
 
-        // We expect only the entries, in declaration order:
-        assertEquals(TypeShape.EnumOf(listOf("RED", "GREEN")), shape)
+        // We expect only the entries, the same declarations, in declaration order:
+        assertEquals(TypeShape.EnumOf(listOf(red, green)), shape)
     }
 
     @Test

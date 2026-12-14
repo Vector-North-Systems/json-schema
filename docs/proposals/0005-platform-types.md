@@ -139,3 +139,7 @@ table.
   in its separate compat artifact (e.g. `0.8.0-0.6.x-compat`). Map it too, for projects that still use that artifact?
 - **User value classes with their own serializer,** e.g. `@Serializable(with = ...)` on a value class, are still
   unwrapped, which has the same problem as `Duration` had. Fail them too, or trust the default encoding?
+- **Custom serializers on properties and classes,** like `@Serializable(with = ...)`, `@Contextual`, Gson's
+  `@JsonAdapter` or Jackson's `@JsonSerialize`, are ignored today: the schema describes the type as usual. Once
+  `@SchemaType` exists, should a custom serializer without it fail the build, or warn? Enums are handled separately,
+  through the [serialization libraries](../reference/serialization.md#enums), since they can't take `@SchemaType`.

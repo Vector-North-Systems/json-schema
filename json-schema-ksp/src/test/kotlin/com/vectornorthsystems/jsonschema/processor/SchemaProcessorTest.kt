@@ -11,7 +11,7 @@ import com.vectornorthsystems.jsonschema.SchemaRoot
 import com.vectornorthsystems.jsonschema.SchemaTarget
 import com.vectornorthsystems.jsonschema.processor.doubles.StructScope
 import com.vectornorthsystems.jsonschema.processor.doubles.ksAnnotation
-import com.vectornorthsystems.jsonschema.processor.doubles.ksEntry
+import com.vectornorthsystems.jsonschema.processor.doubles.ksEnumEntry
 import com.vectornorthsystems.jsonschema.processor.doubles.struct
 import com.vectornorthsystems.jsonschema.processor.generator.SchemaObjectGenerator
 import com.vectornorthsystems.jsonschema.processor.generator.TargetSchema
@@ -189,7 +189,7 @@ class SchemaProcessorTest {
     @Test
     fun `a root's own targets replace the module's dialects`() {
         // Given a module with no dialects, and a root that sets its own:
-        val planet = root("Planet", arguments = mapOf("targets" to listOf(ksEntry(SchemaTarget.GEMINI.name))))
+        val planet = root("Planet", arguments = mapOf("targets" to listOf(ksEnumEntry(SchemaTarget.GEMINI.name))))
 
         // When processing...
         processor(dialects = emptySet()).process(resolver(planet))

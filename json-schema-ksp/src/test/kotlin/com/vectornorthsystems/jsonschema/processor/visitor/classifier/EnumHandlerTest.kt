@@ -3,7 +3,7 @@ package com.vectornorthsystems.jsonschema.processor.visitor.classifier
 import com.google.devtools.ksp.symbol.ClassKind
 import com.vectornorthsystems.jsonschema.processor.doubles.ksClassDeclaration
 import com.vectornorthsystems.jsonschema.processor.doubles.ksDeclaration
-import com.vectornorthsystems.jsonschema.processor.doubles.ksEntry
+import com.vectornorthsystems.jsonschema.processor.doubles.ksEnumEntry
 import com.vectornorthsystems.jsonschema.processor.doubles.ksType
 import com.vectornorthsystems.jsonschema.processor.visitor.TypeShape
 import io.kotest.matchers.shouldBe
@@ -15,36 +15,36 @@ class EnumHandlerTest {
     @Test
     fun `an enum is described by its entries in declaration order`() {
         // Given an enum with three entries:
-        val declaration = ksClassDeclaration(
-            kind = ClassKind.ENUM_CLASS,
-            declarations = listOf(ksEntry("RED"), ksEntry("GREEN"), ksEntry("BLUE"))
-        )
+        val entries = listOf(ksEnumEntry("RED"), ksEnumEntry("GREEN"), ksEnumEntry("BLUE"))
+        val declaration = ksClassDeclaration(kind = ClassKind.ENUM_CLASS, declarations = entries)
 
         // When processing...
         val result = EnumHandler.process(ksType(declaration))
 
-        // We expect its entry names, in declaration order.
-        result shouldBe TypeShape.EnumOf(listOf("RED", "GREEN", "BLUE"))
+        // We expect its entries, the same declarations, in declaration order.
+        result shouldBe TypeShape.EnumOf(entries)
     }
 
     @Test
     fun `declarations that are not entries are ignored`() {
         // Given an enum with entries, a nested class and a function:
+        val red = ksEnumEntry("RED")
+        val green = ksEnumEntry("GREEN")
         val declaration = ksClassDeclaration(
             kind = ClassKind.ENUM_CLASS,
             declarations = listOf(
-                ksEntry("RED"),
+                red,
                 ksClassDeclaration(kind = ClassKind.CLASS, simpleName = "Helper"),
                 ksDeclaration("com.example.Color.describe"),
-                ksEntry("GREEN"),
+                green,
             )
         )
 
         // When processing...
         val result = EnumHandler.process(ksType(declaration))
 
-        // We expect only the entries.
-        result shouldBe TypeShape.EnumOf(listOf("RED", "GREEN"))
+        // We expect only the entries, the same declarations, in order.
+        result shouldBe TypeShape.EnumOf(listOf(red, green))
     }
 
     @Test
