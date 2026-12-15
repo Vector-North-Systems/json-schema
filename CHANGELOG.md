@@ -7,13 +7,15 @@ or the API (annotations).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-15
+
 ### Added
-- The annotations of serialization libraries are read, by name, without depending on them: kotlinx.serialization's
+- The annotations of serialization libraries are read, by name, without depending on them. This includes: kotlinx.serialization's
   `@SerialName`, `@Transient` and `@Required`, Moshi's `@Json`, Gson's `@SerializedName`, and Jackson's
   `@JsonProperty` and `@JsonIgnore`. They rename properties and enum entries, leave properties out, or make them
   required. See [Serialization libraries](docs/reference/serialization.md).
-- Build errors for names the libraries disagree on, for properties or enum entries with the same name in JSON, and for
-  enums that Jackson writes with `@JsonValue`.
+- Build errors are produced when: the libraries disagree on names, properties or enum entries have the same name in JSON, and when
+  Jackson's `@JsonValue` used on enums.
 - Concrete collections and maps produce an array or an object, like their interfaces: `ArrayList`, `HashSet`,
   `LinkedHashSet`, `ArrayDeque`, `LinkedList`, `TreeSet`, `HashMap`, `LinkedHashMap`, `TreeMap` and
   `ConcurrentHashMap`.
