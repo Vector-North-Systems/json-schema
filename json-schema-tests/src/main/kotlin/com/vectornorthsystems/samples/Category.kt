@@ -152,19 +152,36 @@ private val categoryInput = """
 """.trimIndent()
 
 /**
- * Sends [categoryInput] with [schema], or says the sample is skipped when the class isn't generated for the model's
- * dialect.
+ * [categoryInput], one level deep, for [FeaturingCategory], whose subcategories are names: given the whole tree, a
+ * model has nowhere to put Laptops and Desktops, and folds them into a name like `"Computers: Laptops, Desktops"`.
+ */
+private val flatCategoryInput = """
+    Extract the category described below.
+
+    Electronics
+      Computers
+      Phones
+
+    The category has no featured subcategory.
+""".trimIndent()
+
+/**
+ * Sends [input] with [schema], or says the sample is skipped when the class isn't generated for the model's dialect.
  *
  * @return The model's answer, or null when skipped.
  */
-private suspend fun Model.extractCategory(className: String, schema: String?): String? {
+private suspend fun Model.extractCategory(
+    className: String,
+    schema: String?,
+    input: String = categoryInput,
+): String? {
     if (schema == null) {
         println("Skipped: $className has a required property that leads back to its own class, which the $target dialect doesn't support.")
         return null
     }
     println("The $className class JSON schema is: $schema")
 
-    return generate(categoryInput, schema).also { println("Model response: $it") }
+    return generate(input, schema).also { println("Model response: $it") }
 }
 
 /**
@@ -265,8 +282,11 @@ suspend fun extractListedCategory(model: Model) {
  * Checks a required, nullable property that leads back to the root through an optional property.
  */
 suspend fun extractFeaturingCategory(model: Model) {
-    val modelResponse = model.extractCategory("FeaturingCategory", FeaturingCategorySchema.getOrNull(model.target))
-        ?: return
+    val modelResponse = model.extractCategory(
+        "FeaturingCategory",
+        FeaturingCategorySchema.getOrNull(model.target),
+        input = flatCategoryInput,
+    ) ?: return
 
     val electronics = Json.decodeFromString<FeaturingCategory>(modelResponse)
 

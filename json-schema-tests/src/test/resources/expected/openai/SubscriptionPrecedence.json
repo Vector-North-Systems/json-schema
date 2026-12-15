@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "closed"
+      ]
+    },
+    "plan_name": {
+      "type": "string"
+    },
+    "renews_at": {
+      "type": "string"
+    },
+    "seats": {
+      "type": "integer"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "status",
+    "plan_name",
+    "renews_at",
+    "seats"
+  ]
+}

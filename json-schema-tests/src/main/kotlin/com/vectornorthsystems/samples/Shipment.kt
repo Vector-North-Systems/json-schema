@@ -57,7 +57,7 @@ data class Shipment(
  *
  * Run it with each provider:
  *   GEMINI_API_KEY=... ./gradlew :json-schema-tests:run --args="shipment"
- *   MODEL=openai OPENAI_API_KEY=... ./gradlew :json-schema-tests:run --args="shipment"
+ *   OPENAI_API_KEY=... ./gradlew :json-schema-tests:run --args="--model=openai shipment"
  */
 suspend fun extractShipment(model: Model) {
     println("The Shipment class JSON schema is: ${ShipmentSchema[model.target]}")

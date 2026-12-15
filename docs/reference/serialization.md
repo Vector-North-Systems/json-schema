@@ -15,60 +15,76 @@ their names, so it doesn't depend on any of them.
 | Gson                  | `@SerializedName("...")`            |                        |                                  |
 | Jackson               | `@JsonProperty("...")`              | `@JsonIgnore`          | `@JsonProperty(required = true)` |
 
-Properties are normally included in the schema as their Kotlin declaration name. For example:
+Properties are normally included in the schema with their Kotlin names. For example:
 
 ```kotlin
 @SchemaRoot
-data class Account(
-    val userId: String,
+data class Subscription(
+    val subscriptionId: String,
     val status: Status,
+    val plan: String = "free",
     val cache: String = "",
 )
+
+enum class Status {
+    ACTIVE, CANCELED
+}
 ```
 
-Will produce the `AccountSchema.GEMINI` schema as:
+Produces `SubscriptionSchema.GEMINI` as:
 
 ```json
 {
   "type": "object",
   "properties": {
-    "userId": {"type": "string"},
-    "status": { "type": "string", "enum": ["OPEN", "CLOSED"]},
+    "subscriptionId": {"type": "string"},
+    "status": {"type": "string", "enum": ["ACTIVE", "CANCELED"]},
+    "plan": {"type": "string"},
     "cache": {"type": "string"}
   },
-  "required": ["userId", "status"]
+  "required": ["subscriptionId", "status"]
 }
 ```
-However, using kotlinx.serialization name annotations:
+
+With kotlinx.serialization's annotations instead:
 
 ```kotlin
 @Serializable
 @SchemaRoot
-data class Account(
-    @SerialName("user_id") val userId: String,
+data class Subscription(
+    @SerialName("id")
+    val subscriptionId: String,
     val status: Status,
-    @Transient val cache: String = "",
+    @Required
+    val plan: String = "free",
+    @Transient
+    val cache: String = "",
 )
 
-@Serializable
 enum class Status {
-    @SerialName("active") ACTIVE,
-    @SerialName("closed") CLOSED,
+    @SerialName("active")
+    ACTIVE,
+    @SerialName("closed")
+    CANCELED
 }
 ```
 
-`AccountSchema.GEMINI` is:
+`SubscriptionSchema.GEMINI` is:
 
 ```json
 {
   "type": "object",
   "properties": {
-    "user_id": {"type": "string"},
-    "status": {"type": "string", "enum": ["active", "closed"]}
+    "id": {"type": "string"},
+    "status": {"type": "string", "enum": ["active", "closed"]},
+    "plan": {"type": "string"}
   },
-  "required": ["user_id", "status"]
+  "required": ["id", "status", "plan"]
 }
 ```
+
+`subscriptionId` and the entries take the names `@SerialName` gives them, `plan` is required even though it has a
+default, and `cache` is left out since it's `@Transient`.
 
 ## How they combine
 All four libraries are read at once, with nothing to configure.
