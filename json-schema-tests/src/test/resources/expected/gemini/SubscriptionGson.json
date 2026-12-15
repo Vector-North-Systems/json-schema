@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "closed"
+      ]
+    },
+    "plan": {
+      "type": "string"
+    },
+    "cache": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "status"
+  ]
+}

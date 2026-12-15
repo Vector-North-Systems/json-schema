@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "properties": {
+    "subscriptionId": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "CANCELED"
+      ]
+    },
+    "plan": {
+      "type": "string"
+    },
+    "cache": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "subscriptionId",
+    "status",
+    "plan",
+    "cache"
+  ]
+}

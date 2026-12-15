@@ -125,9 +125,12 @@ fun ksProperty(
     every { asMemberOf(any()) } returns type
     every { parentDeclaration } returns parent
     every { getter } returns getterAnnotations?.let { getterAnnotations ->
-        mockk<KSPropertyGetter> { every { this@mockk.annotations } returns getterAnnotations.asSequence() }
+        getter(getterAnnotations)
     }
 }
+
+private fun getter(getterAnnotations: List<KSAnnotation>): KSPropertyGetter =
+    mockk<KSPropertyGetter> { every { this@mockk.annotations } returns getterAnnotations.asSequence() }
 
 /**
  * Builds and returns a mock [KSFunctionDeclaration] named [name].

@@ -29,12 +29,12 @@ internal fun assertSchema(expected: String, actual: String) {
 }
 
 /**
- * Compares every dialect generated for a class with its expected schema, in `expected/{target}/{name}.json`.
+ * Compares every dialect generated for a class with its expected schema.
  *
  * The expected files and the generated dialects must match both ways: a generated dialect without a file fails, and a
  * file without a generated dialect also fails. Every dialect is checked before failing.
  *
- * @param name The name of the expected files, usually the class's simple name.
+ * @param name The name of the files with the golden schema, usually the class's simple name, in `expected/{target}/{name}.json`.
  * @param schemaOf The generated object's `getOrNull`, such as `ComplexSchema::getOrNull`.
  */
 internal fun assertSchemas(name: String, schemaOf: (SchemaTarget) -> String?) {
