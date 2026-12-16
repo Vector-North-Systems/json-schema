@@ -91,13 +91,19 @@ All four libraries are read at once, with nothing to configure.
 
 - **Names.** A property or an entry keeps its Kotlin name unless a library renames it. Libraries that rename it must
   agree: `@SerialName("id")` with `@JsonProperty("id")` is fine, for a class decoded by both, but two different names
-  fail the build.
-- **Left out.** A property is left out if any library skips it, or it's marked with `@SchemaExclude`.
+  fail the build, since the processor can't tell which library decodes the class.
+- **Left out.** A property is left out if any library skips it, or it's marked with `@SchemaExclude`: the decoder
+  wouldn't read it.
 - **Required.** A property is required if its constructor parameter has no default, it's marked with
-  `@SchemaRequired`, or a library requires it. Renaming a property doesn't change whether it's required. This only
-  matters in the dialects that have optional properties; see
+  `@SchemaRequired`, or a library requires it: the decoder fails without it. Renaming a property doesn't change whether
+  it's required. This only matters in the dialects that have optional properties; see
   [Required and nullable properties](../concepts.md#required-and-nullable-properties).
-- A property that is both left out and required, e.g. `@Transient` with `@SchemaRequired`, is left out.
+- A property that is both left out and required, e.g. `@Transient` with `@SchemaRequired`, is left out: requiring a key
+  the decoder won't read only makes the model write it for nothing.
+
+> [!NOTE]
+> The schema only asks for JSON the decoder accepts: what any library skips is left out, what any library needs is
+> required, and names the processor can't be sure of fail the build.
 
 ### Where to put the annotations
 Write them as you would for the library. The processor reads them on the property and, for a `val` or `var` of the
@@ -110,6 +116,7 @@ Each entry is written with its name, or the name a library gives it with the sam
 Jackson's `@JsonValue` writes an enum as the value of one of its members instead:
 
 ```kotlin
+// Fails the build: the values of @JsonValue aren't known at compile time.
 enum class Status(@get:JsonValue val code: String) {
     ACTIVE("active"),
     CLOSED("closed"),
