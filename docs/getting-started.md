@@ -87,7 +87,8 @@ The object will consist of:
 * Utilities like `getOrNull` and `operator get` to allow selecting the schema at runtime; see [Runtime targets](guides/runtime-targets.md).
 
 It is also possible to choose the name of the generated object by using the `name` argument of the annotation, for example:
-```kotlin`
+
+```kotlin
 @SchemaRoot(name = "ComplexJsonSchema")
 ```
 
@@ -96,7 +97,7 @@ The source is written to `build/generated/ksp/` in case you want to read it.
 
 ## A first request
 A schema is a string, so it goes wherever your HTTP client or SDK takes one. Most APIs want it as a JSON object
-inside the request, so parse it rather than send it as a quoted string. With `kotlinx.serialization`:
+inside the request, so parse it rather than send it as a quoted string. With `kotlinx.serialization` that would be:
 
 ```kotlin
 val schema = Json.parseToJsonElement(ComplexSchema.GEMINI)
